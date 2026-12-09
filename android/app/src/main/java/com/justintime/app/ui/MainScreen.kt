@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.justintime.app.R
 import com.justintime.app.core.HistoryEntry
+import com.justintime.app.core.normalizePhone
 import com.justintime.app.core.Repeat
 import com.justintime.app.core.RunResult
 import com.justintime.app.core.ScheduledTask
@@ -120,6 +122,10 @@ fun MainScreen(
             onCreate = { minutes, enable, repeat ->
                 showCreate = false
                 viewModel.create(minutes, enable, repeat)
+            },
+            onCreateMessage = { minutes, recipient, text, repeat ->
+                showCreate = false
+                viewModel.createMessage(minutes, recipient, text, repeat)
             },
         )
     }
@@ -317,12 +323,24 @@ private fun EditTimeDialog(task: ScheduledTask, onDismiss: () -> Unit, onSave: (
     )
 }
 
+private enum class CreateMode { BT_OFF, BT_ON, MESSAGE }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CreateTaskDialog(onDismiss: () -> Unit, onCreate: (Int, Boolean, Repeat) -> Unit) {
+private fun CreateTaskDialog(
+    onDismiss: () -> Unit,
+    onCreate: (Int, Boolean, Repeat) -> Unit,
+    onCreateMessage: (Int, String, String, Repeat) -> Unit,
+) {
     val timeState = rememberTimePickerState(initialHour = 3, initialMinute = 0, is24Hour = true)
-    var enable by remember { mutableStateOf(false) }
-    var repeat by remember { mutableStateOf(Repeat.DAILY) }
+    var mode by rememberSaveable { mutableStateOf(CreateMode.BT_OFF) }
+    var repeat by rememberSaveable { mutableStateOf(Repeat.DAILY) }
+    var recipient by rememberSaveable { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
+
+    val minutes = timeState.hour * 60 + timeState.minute
+    // Та же проверка, что и в TaskService: кнопка «Создать» неактивна, пока номер или текст не подходят.
+    val messageValid = normalizePhone(recipient) != null && text.isNotBlank()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -335,8 +353,28 @@ private fun CreateTaskDialog(onDismiss: () -> Unit, onCreate: (Int, Boolean, Rep
 
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.create_action), style = MaterialTheme.typography.titleSmall)
-                RadioRow(stringResource(R.string.create_bt_off), selected = !enable) { enable = false }
-                RadioRow(stringResource(R.string.create_bt_on), selected = enable) { enable = true }
+                RadioRow(stringResource(R.string.create_bt_off), selected = mode == CreateMode.BT_OFF) { mode = CreateMode.BT_OFF }
+                RadioRow(stringResource(R.string.create_bt_on), selected = mode == CreateMode.BT_ON) { mode = CreateMode.BT_ON }
+                RadioRow(stringResource(R.string.create_msg), selected = mode == CreateMode.MESSAGE) { mode = CreateMode.MESSAGE }
+
+                if (mode == CreateMode.MESSAGE) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = recipient,
+                        onValueChange = { recipient = it },
+                        label = { Text(stringResource(R.string.create_recipient)) },
+                        supportingText = { Text(stringResource(R.string.create_recipient_hint)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = { Text(stringResource(R.string.create_text)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.create_repeat), style = MaterialTheme.typography.titleSmall)
@@ -345,9 +383,16 @@ private fun CreateTaskDialog(onDismiss: () -> Unit, onCreate: (Int, Boolean, Rep
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(timeState.hour * 60 + timeState.minute, enable, repeat) }) {
-                Text(stringResource(R.string.create_submit))
-            }
+            TextButton(
+                enabled = mode != CreateMode.MESSAGE || messageValid,
+                onClick = {
+                    when (mode) {
+                        CreateMode.BT_OFF -> onCreate(minutes, false, repeat)
+                        CreateMode.BT_ON -> onCreate(minutes, true, repeat)
+                        CreateMode.MESSAGE -> onCreateMessage(minutes, recipient, text, repeat)
+                    }
+                },
+            ) { Text(stringResource(R.string.create_submit)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )

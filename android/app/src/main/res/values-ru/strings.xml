@@ -62,4 +62,15 @@
     <string name="task_edit_time">Изменить время</string>
     <string name="edit_title">Изменить время</string>
     <string name="edit_not_possible">Задача уже выполняется или завершена, время изменить нельзя.</string>
+    <string name="notify_channel_messages">Напоминания о сообщениях</string>
+    <string name="title_msg">Сообщение в %1$s</string>
+    <string name="msg_tap_to_send">Нажми, откроется чат с текстом. Отправь сам.</string>
+    <string name="msg_reminder_shown">Напоминание показано. Сообщение НЕ отправлено автоматически: открой чат и нажми «Отправить» сам.</string>
+    <string name="msg_notifications_off">Уведомления JustInTime выключены, напоминание не показано. Разреши уведомления в настройках телефона.</string>
+    <string name="msg_no_recipient">У сообщения нет получателя или текста.</string>
+    <string name="msg_invalid">Проверь номер (только цифры с кодом страны, от 7 до 15 цифр) и текст сообщения.</string>
+    <string name="create_msg">Напомнить отправить сообщение в WhatsApp</string>
+    <string name="create_recipient">Номер телефона</string>
+    <string name="create_recipient_hint">С кодом страны, например 77001234567</string>
+    <string name="create_text">Текст сообщения</string>
 </resources>

@@ -47,6 +47,13 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun createMessage(timeOfDayMinutes: Int, recipient: String, text: String, repeat: Repeat) {
+        viewModelScope.launch {
+            val result = container.service.createMessage(timeOfDayMinutes, recipient, text, repeat)
+            _message.value = if (result.ok) result.warning else container.texts.msgInvalid()
+        }
+    }
+
     fun changeTime(id: String, timeOfDayMinutes: Int) {
         viewModelScope.launch {
             val result = container.service.changeTime(id, timeOfDayMinutes)

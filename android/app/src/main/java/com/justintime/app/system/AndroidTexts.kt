@@ -37,6 +37,17 @@ class AndroidTexts(private val context: Context) : Texts {
 
     override fun editNotPossible(): String = context.getString(R.string.edit_not_possible)
 
+    override fun defaultMessageTitle(timeOfDayMinutes: Int): String =
+        context.getString(R.string.title_msg, formatTime(timeOfDayMinutes))
+
+    override fun msgReminderShown(): String = context.getString(R.string.msg_reminder_shown)
+
+    override fun msgNotificationsOff(): String = context.getString(R.string.msg_notifications_off)
+
+    override fun msgNoRecipient(): String = context.getString(R.string.msg_no_recipient)
+
+    override fun msgInvalid(): String = context.getString(R.string.msg_invalid)
+
     companion object {
         fun formatTime(minutes: Int): String = String.format(java.util.Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
     }

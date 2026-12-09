@@ -31,6 +31,11 @@ interface AlarmPort {
     fun cancel(taskId: String)
 }
 
+/** Напоминание отправить сообщение. Возвращает false, если показать его нельзя (уведомления запрещены). */
+interface MessagePort {
+    fun remind(taskId: String, title: String, recipient: String, text: String): Boolean
+}
+
 interface NotifyPort {
     fun problem(title: String, text: String)
 }
@@ -60,4 +65,14 @@ interface Texts {
     fun inexactAlarm(): String
 
     fun editNotPossible(): String
+
+    fun defaultMessageTitle(timeOfDayMinutes: Int): String
+
+    fun msgReminderShown(): String
+
+    fun msgNotificationsOff(): String
+
+    fun msgNoRecipient(): String
+
+    fun msgInvalid(): String
 }

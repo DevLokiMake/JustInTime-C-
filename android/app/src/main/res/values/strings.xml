@@ -62,4 +62,15 @@
     <string name="task_edit_time">Change time</string>
     <string name="edit_title">Change time</string>
     <string name="edit_not_possible">The task is already running or finished, so its time cannot be changed.</string>
+    <string name="notify_channel_messages">Message reminders</string>
+    <string name="title_msg">Message at %1$s</string>
+    <string name="msg_tap_to_send">Tap to open the chat with the text. Press Send yourself.</string>
+    <string name="msg_reminder_shown">Reminder shown. The message was NOT sent automatically: open the chat and press Send yourself.</string>
+    <string name="msg_notifications_off">Notifications for JustInTime are off, so the reminder could not be shown. Allow notifications in phone settings.</string>
+    <string name="msg_no_recipient">The message has no recipient or text.</string>
+    <string name="msg_invalid">Check the phone number (digits with country code, 7 to 15 digits) and the message text.</string>
+    <string name="create_msg">Remind to send a WhatsApp message</string>
+    <string name="create_recipient">Phone number</string>
+    <string name="create_recipient_hint">With country code, e.g. 77001234567</string>
+    <string name="create_text">Message text</string>
 </resources>

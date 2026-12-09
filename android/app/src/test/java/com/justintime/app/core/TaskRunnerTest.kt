@@ -143,6 +143,16 @@ class TaskRunnerTest {
         override fun cancel(taskId: String) { cancelled += taskId; scheduled.remove(taskId) }
     }
 
+    private class FakeMessages(var allowed: Boolean = true) : MessagePort {
+        data class Sent(val taskId: String, val recipient: String, val text: String)
+        val sent = mutableListOf<Sent>()
+
+        override fun remind(taskId: String, title: String, recipient: String, text: String): Boolean {
+            sent += Sent(taskId, recipient, text)
+            return allowed
+        }
+    }
+
     private class FakeNotify : NotifyPort {
         val problems = mutableListOf<Pair<String, String>>()
         override fun problem(title: String, text: String) { problems += title to text }
@@ -161,6 +171,11 @@ class TaskRunnerTest {
         override fun unexpected(message: String?) = "unexpected $message"
         override fun inexactAlarm() = "inexact"
         override fun editNotPossible() = "not editable"
+        override fun defaultMessageTitle(timeOfDayMinutes: Int) = "MSG $timeOfDayMinutes"
+        override fun msgReminderShown() = "reminder shown"
+        override fun msgNotificationsOff() = "notifications off"
+        override fun msgNoRecipient() = "no recipient"
+        override fun msgInvalid() = "invalid"
     }
 
     private val clock = MutableClock(ZonedDateTime.of(2026, 11, 27, 2, 59, 50, 0, zone).toInstant())
@@ -169,7 +184,8 @@ class TaskRunnerTest {
     private val bluetooth = FakeBluetooth()
     private val alarms = FakeAlarms()
     private val notify = FakeNotify()
-    private val runner = TaskRunner(tasks, history, bluetooth, alarms, notify, FakeTexts(), clock) { zone }
+    private val messages = FakeMessages()
+    private val runner = TaskRunner(tasks, history, bluetooth, alarms, notify, FakeTexts(), clock, messages) { zone }
     private val service = TaskService(tasks, alarms, FakeTexts(), clock) { zone }
 
     private fun millis(hour: Int, minute: Int, day: Int = 27): Long =
@@ -456,6 +472,49 @@ class TaskRunnerTest {
         assertFalse(result.ok)
         assertEquals("not_editable", result.error)
         assertEquals(millis(3, 0), tasks.rows[task.id]!!.scheduledAtMillis)
+    }
+
+    // Сообщения
+
+    @Test
+    fun `message task keeps a normalized number and runs as a reminder with the text`() = runTest {
+        val result = service.createMessage(3 * 60, "+7 700 123-45-67", "Привет", Repeat.NONE)
+
+        assertTrue(result.ok)
+        val task = tasks.rows.values.single()
+        assertEquals("77001234567", task.recipient)
+        assertEquals("MSG 180", task.title)
+
+        clock.now = Instant.ofEpochMilli(millis(3, 0))
+        runner.run(task.id)
+
+        assertEquals(1, messages.sent.size)
+        assertEquals("77001234567", messages.sent.single().recipient)
+        assertEquals("Привет", messages.sent.single().text)
+        assertEquals(TaskStatus.COMPLETED, tasks.rows[task.id]!!.status)
+        assertEquals(RunResult.SUCCESS, history.rows.single().result)
+        assertEquals("reminder shown", history.rows.single().message)
+    }
+
+    @Test
+    fun `message with a bad number or empty text is not saved`() = runTest {
+        assertFalse(service.createMessage(3 * 60, "abc", "текст", Repeat.NONE).ok)
+        assertFalse(service.createMessage(3 * 60, "77001234567", "   ", Repeat.NONE).ok)
+        assertTrue(tasks.rows.isEmpty())
+    }
+
+    @Test
+    fun `reminder that cannot be shown is a failure with the reason`() = runTest {
+        messages.allowed = false
+        service.createMessage(3 * 60, "77001234567", "Привет", Repeat.NONE)
+        val task = tasks.rows.values.single()
+        clock.now = Instant.ofEpochMilli(millis(3, 0))
+
+        runner.run(task.id)
+
+        assertEquals(TaskStatus.FAILED, tasks.rows[task.id]!!.status)
+        assertEquals("notifications off", tasks.rows[task.id]!!.lastError)
+        assertEquals(1, notify.problems.size)
     }
 
     // Удаление

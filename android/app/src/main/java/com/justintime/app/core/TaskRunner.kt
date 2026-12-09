@@ -25,6 +25,7 @@ class TaskRunner(
     private val notifier: NotifyPort,
     private val texts: Texts,
     private val clock: Clock,
+    private val messages: MessagePort,
     private val currentZone: () -> ZoneId = { ZoneId.systemDefault() },
 ) {
     suspend fun run(taskId: String) {
@@ -97,6 +98,16 @@ class TaskRunner(
             BtOutcome.NoPermission -> RunResult.FAILED to texts.btNoPermission()
             BtOutcome.Refused -> RunResult.FAILED to texts.btRefused()
             is BtOutcome.NotConfirmed -> RunResult.FAILED to texts.btNotConfirmed(outcome.state)
+        }
+        // Приложение не отправляет сообщение само: успех здесь значит только «напоминание показано».
+        ActionType.MESSAGE -> {
+            val recipient = task.recipient
+            val text = task.messageText
+            when {
+                recipient == null || text == null -> RunResult.FAILED to texts.msgNoRecipient()
+                messages.remind(task.id, task.title, recipient, text) -> RunResult.SUCCESS to texts.msgReminderShown()
+                else -> RunResult.FAILED to texts.msgNotificationsOff()
+            }
         }
     }
 

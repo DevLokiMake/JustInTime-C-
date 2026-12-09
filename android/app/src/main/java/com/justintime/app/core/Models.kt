@@ -4,8 +4,8 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** Какое действие выполняет задача. В версии 0.1 только Bluetooth. */
-enum class ActionType { BLUETOOTH }
+/** Какое действие выполняет задача: переключить Bluetooth или напомнить отправить сообщение в WhatsApp. */
+enum class ActionType { BLUETOOTH, MESSAGE }
 
 enum class Repeat { NONE, DAILY }
 
@@ -45,6 +45,10 @@ data class ScheduledTask(
     val lastRunAtMillis: Long? = null,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
+    /** Только для MESSAGE: номер в виде цифр с кодом страны (например 77001234567). */
+    val recipient: String? = null,
+    /** Только для MESSAGE: текст, который подставится в чат. */
+    val messageText: String? = null,
 )
 
 /** Запись журнала. Не связана с задачей внешним ключом: журнал остаётся, даже если задачу удалили. */
