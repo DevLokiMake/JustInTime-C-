@@ -58,4 +58,8 @@
     <string name="create_submit">Create</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_ok">OK</string>
+    <string name="common_save">Save</string>
+    <string name="task_edit_time">Change time</string>
+    <string name="edit_title">Change time</string>
+    <string name="edit_not_possible">The task is already running or finished, so its time cannot be changed.</string>
 </resources>

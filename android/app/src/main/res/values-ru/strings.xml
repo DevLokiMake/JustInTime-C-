@@ -58,4 +58,8 @@
     <string name="create_submit">Создать</string>
     <string name="common_cancel">Отмена</string>
     <string name="common_ok">OK</string>
+    <string name="common_save">Сохранить</string>
+    <string name="task_edit_time">Изменить время</string>
+    <string name="edit_title">Изменить время</string>
+    <string name="edit_not_possible">Задача уже выполняется или завершена, время изменить нельзя.</string>
 </resources>

@@ -74,6 +74,13 @@ class TaskRunnerTest {
             return 1
         }
 
+        override suspend fun updateTime(id: String, title: String, timeOfDay: Int, scheduledAt: Long, zoneId: String, now: Long): Int {
+            val t = rows[id] ?: return 0
+            if (t.status != TaskStatus.PENDING && t.status != TaskStatus.SCHEDULED) return 0
+            rows[id] = t.copy(title = title, timeOfDayMinutes = timeOfDay, scheduledAtMillis = scheduledAt, zoneId = zoneId, updatedAtMillis = now)
+            return 1
+        }
+
         override suspend fun deleteFinished(id: String): Int {
             val t = rows[id] ?: return 0
             if (t.status !in setOf(TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED)) return 0
@@ -153,6 +160,7 @@ class TaskRunnerTest {
         override fun interrupted() = "interrupted"
         override fun unexpected(message: String?) = "unexpected $message"
         override fun inexactAlarm() = "inexact"
+        override fun editNotPossible() = "not editable"
     }
 
     private val clock = MutableClock(ZonedDateTime.of(2026, 11, 27, 2, 59, 50, 0, zone).toInstant())
@@ -410,6 +418,44 @@ class TaskRunnerTest {
         assertEquals(expected, after.scheduledAtMillis)
         assertEquals("America/New_York", after.zoneId)
         assertEquals(expected, alarms.scheduled[task.id])
+    }
+
+    // Изменение времени
+
+    @Test
+    fun `changing the time moves the next run, the alarm and the default title`() = runTest {
+        val task = createTask()
+
+        val result = service.changeTime(task.id, 4 * 60)
+
+        assertTrue(result.ok)
+        val after = tasks.rows[task.id]!!
+        assertEquals(millis(4, 0), after.scheduledAtMillis)
+        assertEquals(millis(4, 0), alarms.scheduled[task.id])
+        assertEquals("BT off 240", after.title)
+    }
+
+    @Test
+    fun `changing the time keeps a title the user chose`() = runTest {
+        service.create(3 * 60, false, Repeat.DAILY, title = "Ночь")
+        val task = tasks.rows.values.single()
+
+        service.changeTime(task.id, 4 * 60)
+
+        assertEquals("Ночь", tasks.rows[task.id]!!.title)
+    }
+
+    @Test
+    fun `a task that is already running keeps its time`() = runTest {
+        val task = createTask()
+        clock.now = Instant.ofEpochMilli(millis(3, 0))
+        assertEquals(1, tasks.tryClaim(task.id, clock.millis(), millis(3, 0) + 60_000))
+
+        val result = service.changeTime(task.id, 4 * 60)
+
+        assertFalse(result.ok)
+        assertEquals("not_editable", result.error)
+        assertEquals(millis(3, 0), tasks.rows[task.id]!!.scheduledAtMillis)
     }
 
     // Удаление

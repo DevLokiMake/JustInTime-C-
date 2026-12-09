@@ -47,6 +47,13 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun changeTime(id: String, timeOfDayMinutes: Int) {
+        viewModelScope.launch {
+            val result = container.service.changeTime(id, timeOfDayMinutes)
+            _message.value = if (result.ok) result.warning else container.texts.editNotPossible()
+        }
+    }
+
     fun cancel(id: String) {
         viewModelScope.launch { container.service.cancel(id) }
     }

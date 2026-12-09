@@ -17,7 +17,7 @@ class AppContainer(context: Context) {
     val db: AppDatabase = AppDatabase.create(appContext)
     val alarms = AndroidAlarmPort(appContext)
     val bluetooth = AndroidBluetoothPort(appContext)
-    private val texts = AndroidTexts(appContext)
+    val texts = AndroidTexts(appContext)
     private val notifier = AndroidNotifyPort(appContext)
     private val clock: Clock = Clock.systemUTC()
 

@@ -54,6 +54,13 @@ interface TaskDao {
     )
     suspend fun reschedule(id: String, scheduledAt: Long, zoneId: String, now: Long): Int
 
+    /** Меняет время ждущей задачи (и название, если оно было выбрано автоматически). Выполняющуюся задачу не меняет. */
+    @Query(
+        "UPDATE tasks SET title = :title, timeOfDayMinutes = :timeOfDay, scheduledAtMillis = :scheduledAt, " +
+            "zoneId = :zoneId, updatedAtMillis = :now WHERE id = :id AND status IN ('PENDING', 'SCHEDULED')"
+    )
+    suspend fun updateTime(id: String, title: String, timeOfDay: Int, scheduledAt: Long, zoneId: String, now: Long): Int
+
     @Query("DELETE FROM tasks WHERE id = :id AND status IN ('COMPLETED', 'FAILED', 'CANCELLED')")
     suspend fun deleteFinished(id: String): Int
 }

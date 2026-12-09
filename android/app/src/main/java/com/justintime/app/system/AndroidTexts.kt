@@ -35,6 +35,8 @@ class AndroidTexts(private val context: Context) : Texts {
 
     override fun inexactAlarm(): String = context.getString(R.string.warn_inexact_alarm)
 
+    override fun editNotPossible(): String = context.getString(R.string.edit_not_possible)
+
     companion object {
         fun formatTime(minutes: Int): String = String.format(java.util.Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
     }

@@ -58,5 +58,34 @@ class TaskService(
         return cancelled
     }
 
+    /**
+     * Меняет время ждущей задачи и перепланирует её будильник. Выполняющуюся, завершённую или отменённую задачу
+     * не меняет: возвращает error = "not_editable".
+     */
+    suspend fun changeTime(id: String, timeOfDayMinutes: Int): ServiceResult {
+        if (timeOfDayMinutes !in 0 until NextRunCalculator.MINUTES_PER_DAY) {
+            return ServiceResult(ok = false, error = "time")
+        }
+
+        val task = tasks.get(id) ?: return ServiceResult(ok = false, error = "not_editable")
+        val now = clock.millis()
+        val zone = currentZone()
+        val next = NextRunCalculator.nextOccurrence(Instant.ofEpochMilli(now), zone, timeOfDayMinutes)
+
+        // Название, которое придумало приложение, обновляем вместе со временем; название пользователя не трогаем.
+        val wasDefaultTitle = task.title == texts.defaultTitle(task.enable, task.timeOfDayMinutes)
+        val title = if (wasDefaultTitle) texts.defaultTitle(task.enable, timeOfDayMinutes) else task.title
+
+        val updated = tasks.updateTime(id, title, timeOfDayMinutes, next.toEpochMilli(), zone.id, now)
+        if (updated == 0) {
+            return ServiceResult(ok = false, error = "not_editable")
+        }
+
+        // Тот же PendingIntent: новый будильник заменяет старый.
+        val kind = alarms.schedule(id, next.toEpochMilli())
+
+        return if (kind == AlarmKind.EXACT) ServiceResult(ok = true) else ServiceResult(ok = true, warning = texts.inexactAlarm())
+    }
+
     suspend fun delete(id: String): Boolean = tasks.deleteFinished(id) > 0
 }

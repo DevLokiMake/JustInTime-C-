@@ -67,6 +67,7 @@ fun MainScreen(
 
     var tab by rememberSaveable { mutableStateOf(0) }
     var showCreate by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         floatingActionButton = {
@@ -93,10 +94,23 @@ fun MainScreen(
             }
 
             if (tab == 0) {
-                TaskList(tasks, onCancel = viewModel::cancel, onDelete = viewModel::delete)
+                TaskList(tasks, onCancel = viewModel::cancel, onDelete = viewModel::delete, onEdit = { editingId = it })
             } else {
                 HistoryList(history)
             }
+        }
+    }
+
+    editingId?.let { id ->
+        tasks.firstOrNull { it.id == id }?.let { task ->
+            EditTimeDialog(
+                task = task,
+                onDismiss = { editingId = null },
+                onSave = { minutes ->
+                    editingId = null
+                    viewModel.changeTime(id, minutes)
+                },
+            )
         }
     }
 
@@ -179,19 +193,24 @@ private fun PermissionRow(title: String, ok: Boolean, okText: String, noText: St
 }
 
 @Composable
-private fun TaskList(tasks: List<ScheduledTask>, onCancel: (String) -> Unit, onDelete: (String) -> Unit) {
+private fun TaskList(
+    tasks: List<ScheduledTask>,
+    onCancel: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onEdit: (String) -> Unit,
+) {
     if (tasks.isEmpty()) {
         Text(stringResource(R.string.tasks_empty), modifier = Modifier.padding(vertical = 16.dp))
         return
     }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 80.dp)) {
-        items(tasks, key = { it.id }) { task -> TaskCard(task, onCancel, onDelete) }
+        items(tasks, key = { it.id }) { task -> TaskCard(task, onCancel, onDelete, onEdit) }
     }
 }
 
 @Composable
-private fun TaskCard(task: ScheduledTask, onCancel: (String) -> Unit, onDelete: (String) -> Unit) {
+private fun TaskCard(task: ScheduledTask, onCancel: (String) -> Unit, onDelete: (String) -> Unit, onEdit: (String) -> Unit) {
     val active = task.status in setOf(
         TaskStatus.PENDING, TaskStatus.SCHEDULED, TaskStatus.WAITING_FOR_UNLOCK,
         TaskStatus.WAITING_FOR_NETWORK, TaskStatus.NEEDS_USER_ACTION,
@@ -217,7 +236,12 @@ private fun TaskCard(task: ScheduledTask, onCancel: (String) -> Unit, onDelete: 
             }
 
             if (active) {
-                TextButton(onClick = { onCancel(task.id) }) { Text(stringResource(R.string.task_cancel)) }
+                Row {
+                    if (task.status == TaskStatus.PENDING || task.status == TaskStatus.SCHEDULED) {
+                        TextButton(onClick = { onEdit(task.id) }) { Text(stringResource(R.string.task_edit_time)) }
+                    }
+                    TextButton(onClick = { onCancel(task.id) }) { Text(stringResource(R.string.task_cancel)) }
+                }
             } else if (finished) {
                 TextButton(onClick = { onDelete(task.id) }) { Text(stringResource(R.string.task_delete)) }
             }
@@ -272,6 +296,26 @@ private fun resultLabel(result: RunResult?): String = stringResource(
         null -> R.string.result_running
     },
 )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditTimeDialog(task: ScheduledTask, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
+    val timeState = rememberTimePickerState(
+        initialHour = task.timeOfDayMinutes / 60,
+        initialMinute = task.timeOfDayMinutes % 60,
+        is24Hour = true,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_title)) },
+        text = { TimePicker(state = timeState) },
+        confirmButton = {
+            TextButton(onClick = { onSave(timeState.hour * 60 + timeState.minute) }) { Text(stringResource(R.string.common_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

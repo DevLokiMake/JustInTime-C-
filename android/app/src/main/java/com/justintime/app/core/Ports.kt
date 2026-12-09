@@ -58,4 +58,6 @@ interface Texts {
     fun unexpected(message: String?): String
 
     fun inexactAlarm(): String
+
+    fun editNotPossible(): String
 }
